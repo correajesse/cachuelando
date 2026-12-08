@@ -86,6 +86,9 @@ Panel admin: http://localhost:3000/admin
 - App web y API: **https://cachuelando.onrender.com** · Panel admin: **https://cachuelando.onrender.com/admin**
 - Base de datos: PostgreSQL en **Neon** (plan gratis, AWS us-east-2). Servidor en **Render** (plan gratis, Ohio), configurado con `render.yaml`.
 - El APK apunta a esa dirección: funciona con cualquier WiFi o con datos móviles, sin la PC.
+- **Descarga con QR:** https://cachuelando.onrender.com/descargar (página con instrucciones y el APK). El afiche para
+  imprimir está en `QR-Cachuelando.png`. Al actualizar la app, compila con `--split-per-abi` y reemplaza
+  `backend/public/descargar/Cachuelando.apk` (arm64) y `Cachuelando-antiguos.apk` (armeabi-v7a).
 - El plan gratis de Render **se duerme** tras ~15 min sin uso: la primera petición tarda ~50 s. Ábrelo un rato antes de presentar.
   Mientras duerme no corren las tareas automáticas (vencimientos, liberar a las 48 h, reembolsos); se ponen al día al despertar.
 
