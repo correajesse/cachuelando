@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cachuelando Admin</title>
+<style>
+  :root { --navy:#0b2160; --blue:#3aaee2; --green:#4c8c3f; --red:#c62828; --bg:#f3f6fb; --card:#fff; --text:#1d2433; --muted:#6b7385; --line:#e3e8f0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { background:var(--navy); color:#fff; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:20px; } header span { opacity:.7; font-size:13px; }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
+  .card { background:var(--card); border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .kpi .label { color:var(--muted); font-size:13px; } .kpi .value { font-size:28px; font-weight:700; color:var(--navy); margin-top:6px; }
+  .kpi .sub { font-size:12px; color:var(--muted); margin-top:4px; }
+  h2 { font-size:16px; color:var(--navy); margin:28px 0 12px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  .two { display:grid; gap:16px; grid-template-columns: 1fr 1fr; } @media (max-width: 800px) { .two { grid-template-columns:1fr; } }
+  button { border:0; border-radius:8px; padding:6px 10px; cursor:pointer; font-weight:600; font-size:13px; color:#fff; background:var(--navy); }
+  button.green { background:var(--green); } button.red { background:var(--red); } button.ghost { background:#e8edf6; color:var(--navy); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; font-weight:600; }
+  .ok { background:#e3f1df; color:var(--green); } .warn { background:#fff3d6; color:#9a6b00; } .bad { background:#fde3e3; color:var(--red); }
+  .bars { display:flex; align-items:flex-end; gap:10px; height:160px; padding-top:10px; }
+  .bar { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:11px; color:var(--muted); }
+  .bar div { width:100%; background:var(--blue); border-radius:6px 6px 0 0; } .bar b { color:var(--navy); font-size:12px; }
+  #login { max-width:360px; margin:80px auto; } #login input { width:100%; padding:10px; margin:6px 0 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+  #login button { width:100%; padding:11px; } .err { color:var(--red); font-size:14px; min-height:20px; }
+  .msg { font-family: ui-monospace, monospace; font-size:12px; background:#fde3e3; padding:2px 6px; border-radius:6px; }
+  .scroll { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header><h1>Cachuelando · Panel Admin</h1><span id="who"></span></header>
+
+<section id="login" class="card" hidden>
+  <h2 style="margin-top:0">Iniciar sesión</h2>
+  <label>Correo<input id="email" value="admin@cachuelando.ec"></label>
+  <label>Contraseña<input id="password" type="password"></label>
+  <div class="err" id="loginErr"></div>
+  <button id="loginBtn">Entrar</button>
+</section>
+
+<main id="app" hidden>
+  <div id="incidentsBox" hidden>
+    <h2 style="margin-top:0;color:var(--red)">🚨 Incidentes de seguridad</h2>
+    <div class="card scroll" style="border:2px solid var(--red)"><table id="incidents"></table></div>
+  </div>
+
+  <div class="grid" id="kpis"></div>
+
+  <div class="two">
+    <div>
+      <h2>Pedidos completados por semana</h2>
+      <div class="card"><div class="bars" id="weekly"></div></div>
+    </div>
+    <div>
+      <h2>Ranking de trabajadores</h2>
+      <div class="card scroll"><table id="ranking"></table></div>
+    </div>
+  </div>
+
+  <h2>Disputas</h2>
+  <div class="card scroll"><table id="disputes"></table></div>
+
+  <h2 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <span>Pagos a maestros · por transferir</span>
+    <button class="ghost" id="csvBtn">⬇ Archivo para pagos masivos (CSV)</button>
+  </h2>
+  <div class="card scroll">
+    <p class="sub" style="margin:0 0 8px;color:var(--muted);font-size:13px">
+      Cuando el cliente dice "¡Ya quedó!", la parte del maestro queda aquí. Transfiérele desde la banca empresarial
+      y registra el n.º de comprobante.</p>
+    <table id="payoutsPending"></table>
+  </div>
+
+  <h2>Transferencias realizadas</h2>
+  <div class="card scroll"><table id="payoutsDone"></table></div>
+
+  <h2>Sanciones (chat anti-evasión y maestros que no llegaron)</h2>
+  <div class="card scroll"><table id="sanctions"></table></div>
+
+  <h2>Usuarios y verificación</h2>
+  <div class="card scroll"><table id="users"></table></div>
+</main>
+
+<script>
+const API = '/api';
+let token = null;
+try { token = localStorage.getItem('cachuelando_admin'); } catch {}
+const $ = (id) => document.getElementById(id);
+const money = (c) => '$' + (c / 100).toFixed(2).replace('.', ',');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const date = (d) => d ? new Date(d).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { ...opts, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } });
+  const data = res.status === 204 ? null : await res.json();
+  if (res.status === 401) { logout(); throw new Error(data.error); }
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+const post = (path, body = {}) => api(path, { method: 'POST', body: JSON.stringify(body) });
+
+function logout() { token = null; try { localStorage.removeItem('cachuelando_admin'); } catch {} show(); }
+function show() { $('login').hidden = !!token; $('app').hidden = !token; if (token) load(); }
+
+$('loginBtn').onclick = async () => {
+  $('loginErr').textContent = '';
+  const res = await fetch(API + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+  const data = await res.json();
+  if (!res.ok) return ($('loginErr').textContent = data.error);
+  if (data.user.role !== 'admin') return ($('loginErr').textContent = 'Esta cuenta no es de administrador');
+  token = data.token; try { localStorage.setItem('cachuelando_admin', token); } catch {}
+  $('who').textContent = data.user.name; show();
+};
+
+async function load() {
+  const [k, disputes, sanctions, users, pending, done, incidents] = await Promise.all([
+    api('/admin/kpis'), api('/admin/disputes'), api('/admin/sanctions'), api('/admin/users'),
+    api('/admin/payouts/pending'), api('/admin/payouts'), api('/admin/incidents')]);
+
+  const kindLabel = { ayuda: 'Botón de ayuda', codigo: 'Código de llegada equivocado 5 veces' };
+  $('incidentsBox').hidden = !incidents.length;
+  $('incidents').innerHTML = '<tr><th>Cuándo</th><th>Qué pasó</th><th>Pedido</th><th>Dirección</th><th>Estado</th><th></th></tr>' +
+    incidents.map((i) => `<tr><td>${date(i.created_at)}</td>
+      <td><b>${kindLabel[i.kind]}</b>${i.reported_by_name ? `<br><small>por ${esc(i.reported_by_name)}</small>` : ''}
+        ${i.note ? `<br><small>"${esc(i.note)}"</small>` : ''}</td>
+      <td>#${i.order_id} ${esc(i.title)}<br><small>${esc(i.client_name)} (cliente) · ${esc(i.worker_name)} (maestro)</small></td>
+      <td>${esc(i.address_sector)}<br><small>${esc(i.address_detail)}</small></td>
+      <td>${i.status === 'abierto' ? '<span class="pill bad">abierto</span>' : '<span class="pill ok">atendido</span>'}</td>
+      <td>${i.status === 'abierto' ? `<button class="green" data-handle="${i.id}">Marcar atendido</button>
+        <button class="red" data-block="${i.worker_id}" data-name="${esc(i.worker_name)}">Bloquear maestro</button>
+        <button class="ghost" data-block="${i.client_id}" data-name="${esc(i.client_name)}">Bloquear cliente</button>` : ''}</td></tr>`).join('');
+  const lastWeek = k.weekly.at(-1)?.completed ?? 0;
+  $('kpis').innerHTML = [
+    ['Pedidos completados (esta semana)', lastWeek, `${k.weekly.reduce((a, w) => a + w.completed, 0)} en 8 semanas`],
+    ['Tiempo de respuesta', (k.response.avg_minutes ?? '—') + ' min', `de la solicitud a que el maestro acepta · ${k.response.unanswered_pct ?? 0}% sin respuesta`],
+    ['Incidentes de seguridad', k.incidents.open, k.incidents.open ? 'abiertos: atiéndelos primero' : 'ninguno abierto'],
+    ['Maestros que no llegaron', k.noShows.n, `últimos 30 días · ${k.noShows.workers} maestro(s) · se reembolsó al cliente`],
+    ['Intentos de evasión', k.evasion.total, `${k.evasion.last_7_days} en los últimos 7 días`],
+    ['Ingresos por comisión', money(k.revenue.total_cents), `sobre ${money(k.revenue.gmv_cents)} transaccionados`],
+    ['Calificación promedio', (k.rating.avg ?? '—') + ' ★', `Plata retenida: ${money(k.held.cents)} (${k.held.n})`],
+    ['Por transferir a maestros', money(k.toPay.cents), `${k.toPay.workers} maestro(s) esperando su pago`],
+  ].map(([l, v, s]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+  const max = Math.max(1, ...k.weekly.map((w) => w.completed));
+  $('weekly').innerHTML = k.weekly.map((w) => `<div class="bar"><b>${w.completed}</b>
+    <div style="height:${(w.completed / max) * 120}px"></div>${w.week.slice(5)}</div>`).join('') || 'Sin datos aún';
+
+  $('ranking').innerHTML = '<tr><th>#</th><th>Trabajador</th><th>★</th><th>Cachuelos</th></tr>' +
+    k.ranking.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.rating ?? '—'}</td><td>${r.jobs}</td></tr>`).join('');
+
+  $('disputes').innerHTML = '<tr><th>Pedido</th><th>Cliente → Trabajador</th><th>Motivo</th><th>Estado</th><th></th></tr>' +
+    (disputes.map((d) => `<tr><td>${esc(d.title)}<br><small>${money(d.price_cents)}</small></td>
+      <td>${esc(d.client_name)} → ${esc(d.worker_name)}</td>
+      <td>${esc(d.reason)}<br><small>abierta por ${esc(d.opened_by_name)} · ${date(d.created_at)}</small></td>
+      <td>${d.status === 'abierta' ? '<span class="pill warn">abierta</span>'
+          : `<span class="pill ok">${d.resolution === 'liberar' ? 'pago liberado' : 'reembolsado'}</span>`}</td>
+      <td>${d.status === 'abierta' ? `<button class="green" data-resolve="${d.id}" data-r="liberar">Liberar al maestro</button>
+          <button class="red" data-resolve="${d.id}" data-r="reembolsar">Reembolsar</button>` : ''}</td></tr>`).join('')
+      || '<tr><td colspan="5">No hay disputas 🎉</td></tr>');
+
+  const typeLabel = { ahorros: 'Ahorros', corriente: 'Corriente' };
+  $('payoutsPending').innerHTML = '<tr><th>Maestro</th><th>Cuenta</th><th>Trabajos</th><th>Monto</th><th>Desde</th><th></th></tr>' +
+    (pending.map((w) => `<tr><td>${esc(w.name)}<br><small>${esc(w.email)}</small></td>
+      <td>${w.has_bank ? `${esc(w.bank_name)} · ${typeLabel[w.bank_account_type]} ${esc(w.masked)}<br>
+          <small>${esc(w.bank_holder_name)} · ${esc(w.bank_holder_id)}</small>`
+        : '<span class="pill warn">sin cuenta registrada</span>'}</td>
+      <td>${w.orders_count}</td><td><b>${money(w.amount_cents)}</b></td><td>${date(w.oldest)}</td>
+      <td>${w.has_bank ? `<button class="green" data-payout="${w.worker_id}" data-name="${esc(w.name)}"
+          data-amount="${w.amount_cents}">Marcar transferido</button>` : '<small>Pídele que registre su cuenta en la app</small>'}</td></tr>`).join('')
+      || '<tr><td colspan="6">Todo al día: no hay pagos pendientes 🎉</td></tr>');
+
+  $('payoutsDone').innerHTML = '<tr><th>Fecha</th><th>Maestro</th><th>Cuenta</th><th>Trabajos</th><th>Monto</th><th>Comprobante</th></tr>' +
+    (done.map((p) => `<tr><td>${date(p.created_at)}</td><td>${esc(p.worker_name)}</td>
+      <td>${esc(p.bank_name)} ${esc(p.masked)}</td><td>${p.orders_count}</td><td>${money(p.amount_cents)}</td>
+      <td><code>${esc(p.reference)}</code></td></tr>`).join('')
+      || '<tr><td colspan="6">Aún no hay transferencias</td></tr>');
+
+  const actionPill = { advertencia: 'warn', suspension: 'bad', pausa: 'warn', bloqueo: 'bad' };
+  $('sanctions').innerHTML = '<tr><th>Fecha</th><th>Usuario</th><th>Mensaje bloqueado / trabajo</th><th>Motivo</th><th>Sanción</th></tr>' +
+    (sanctions.map((s) => `<tr><td>${date(s.created_at)}</td><td>${esc(s.user_name)} <small>(${s.user_role})</small></td>
+      <td>${s.message ? `<span class="msg">${esc(s.message)}</span>` : `No llegó a <b>${esc(s.order_title)}</b>`}</td><td>${esc(s.reason)}</td>
+      <td><span class="pill ${actionPill[s.action]}">${s.action}</span></td></tr>`).join('')
+      || '<tr><td colspan="5">Sin intentos de evasión</td></tr>');
+
+  const day = (d) => d ? new Date(d).toLocaleDateString('es-EC') : '';
+  const background = (u) => u.role !== 'trabajador' ? '—'
+    : !u.background_code ? '<span class="pill warn">no enviado</span>'
+    : !u.background_checked_at ? `<code>${esc(u.background_code)}</code><br><span class="pill warn">por revisar</span>`
+    : new Date(u.background_expires_at) < new Date() ? `<code>${esc(u.background_code)}</code><br><span class="pill bad">venció el ${day(u.background_expires_at)}</span>`
+    : `<code>${esc(u.background_code)}</code><br><small>vence ${day(u.background_expires_at)}</small>`;
+  $('users').innerHTML = '<tr><th>Nombre</th><th>Rol</th><th>Cédula</th><th>Antecedentes</th><th>Estado</th><th>Strikes chat</th><th>Faltas (30 días)</th><th></th></tr>' +
+    users.map((u) => {
+      const suspended = u.suspended_until && new Date(u.suspended_until) > new Date();
+      const paused = u.jobs_paused_until && new Date(u.jobs_paused_until) > new Date();
+      const state = u.blocked ? '<span class="pill bad">bloqueado</span>'
+        : paused ? `<span class="pill warn">sin trabajos nuevos hasta ${date(u.jobs_paused_until)}</span>`
+        : suspended ? `<span class="pill bad">suspendido hasta ${date(u.suspended_until)}</span>`
+        : u.role === 'trabajador' && !u.verified ? '<span class="pill warn">por verificar</span>'
+        : '<span class="pill ok">activo</span>';
+      return `<tr><td>${esc(u.name)}<br><small>${esc(u.email)}</small></td><td>${u.role}${u.featured ? ' ⭐' : ''}</td>
+        <td>${esc(u.cedula ?? '—')}</td><td>${background(u)}</td><td>${state}</td><td>${u.strikes}</td>
+        <td>${u.role === 'trabajador' ? (u.no_shows ? `<span class="pill bad">${u.no_shows}</span>` : '0') : '—'}</td>
+        <td>${u.role === 'trabajador' && u.background_code && (!u.verified || new Date(u.background_expires_at) < new Date())
+              ? `<button class="green" data-verify="${u.id}">${u.verified ? 'Renovar' : 'Verificar'} cédula y antecedentes</button>` : ''}
+            ${u.blocked || suspended || paused || u.strikes ? `<button class="ghost" data-pardon="${u.id}">Levantar sanción</button>` : ''}
+            ${!u.blocked ? `<button class="red" data-block="${u.id}" data-name="${esc(u.name)}">Bloquear</button>` : ''}</td></tr>`;
+    }).join('');
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.resolve) {
+      if (!confirm(b.dataset.r === 'liberar' ? '¿Liberar el pago al trabajador?' : '¿Reembolsar el dinero al cliente?')) return;
+      await post(`/admin/disputes/${b.dataset.resolve}/resolve`, { resolution: b.dataset.r });
+    } else if (b.dataset.payout) {
+      const ref = prompt(`Transferiste ${money(Number(b.dataset.amount))} a ${b.dataset.name}.\n` +
+        'Escribe el n.º de comprobante de la transferencia:');
+      if (!ref?.trim()) return;
+      await post('/admin/payouts', { worker_id: Number(b.dataset.payout), reference: ref.trim() });
+    } else if (b.id === 'csvBtn') {
+      const res = await fetch(API + '/admin/payouts/pending.csv', { headers: { authorization: 'Bearer ' + token } });
+      if (!res.ok) throw new Error('No se pudo generar el archivo');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = (res.headers.get('content-disposition') ?? '').match(/filename="?([^"]+)"?/)?.[1] ?? 'pagos.csv';
+      a.click(); URL.revokeObjectURL(a.href);
+      return;
+    } else if (b.dataset.handle) await post(`/admin/incidents/${b.dataset.handle}/handle`);
+    else if (b.dataset.block) {
+      if (!confirm(`¿Bloquear a ${b.dataset.name}? No podrá entrar a la app.`)) return;
+      await post(`/admin/users/${b.dataset.block}/block`);
+    } else if (b.dataset.verify) {
+      if (!confirm('¿Revisaste la cédula y el certificado de antecedentes en la página del Ministerio del Interior?')) return;
+      await post(`/admin/users/${b.dataset.verify}/verify`);
+    }
+    else if (b.dataset.pardon) await post(`/admin/users/${b.dataset.pardon}/pardon`);
+    else return;
+    load();
+  } catch (err) { alert(err.message); }
+});
+
+show();
+setInterval(() => token && load().catch(() => {}), 15000);
+</script>
+</body>
+</html>

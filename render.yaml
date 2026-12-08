@@ -1,0 +1,24 @@
+# Blueprint de Render: en render.com → New → Blueprint → elige este repositorio.
+# La base de datos es de Neon: pega su "connection string" en DATABASE_URL cuando Render la pida.
+services:
+  - type: web
+    name: cachuelando
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEUNA_MODE
+        value: simulado
+      - key: DEUNA_WEBHOOK_SECRET
+        generateValue: true
+      - key: PUSH_MODE
+        value: simulado

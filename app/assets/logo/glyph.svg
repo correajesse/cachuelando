@@ -1,0 +1,11 @@
+<!-- Dibujo del logo (casa + llave de herramienta + check de "¡Ya quedó!") en un lienzo de 1024 -->
+<g xmlns="http://www.w3.org/2000/svg" id="glyph">
+  <!-- Techo -->
+  <polyline points="230,505 512,265 794,505" fill="none" stroke="#FFFFFF" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Paredes -->
+  <path d="M300 470 V760 Q300 800 340 800 H684 Q724 800 724 760 V470" fill="none" stroke="#FFFFFF" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Llave de herramienta -->
+  <line x1="420" y1="700" x2="575" y2="545" stroke="#3AAEE2" stroke-width="58" stroke-linecap="round"/>
+  <circle cx="600" cy="520" r="72" fill="#3AAEE2"/>
+  <rect x="598" y="438" width="52" height="70" rx="8" fill="#0B2160" transform="rotate(45 624 473)"/>
+</g>

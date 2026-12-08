@@ -1,0 +1,15 @@
+# Secretos (nunca subir)
+.env
+.env.*
+!.env.example
+
+# Dependencias y compilaciones
+node_modules/
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/android/.gradle/
+app/android/local.properties
+app/android/app/.cxx/
+*.apk
+.DS_Store
