@@ -15,3 +15,13 @@ app/android/app/.cxx/
 .DS_Store
 # …salvo los de la página de descarga (/descargar)
 !backend/public/descargar/*.apk
+
+# Archivos de trabajo de la presentación y el video
+presentacion/*.pdf
+presentacion/base.pptx
+demo/build/
+demo/rec/
+demo/fotos/tmp.png
+demo/voz/
+demo/Cachuelando-demo.mp4
+presentacion/Cachuelando-PROJECT-IIS2026.pptx

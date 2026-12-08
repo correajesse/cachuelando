@@ -6,6 +6,12 @@
 MVP de la app descrita en el Canvas: el cliente encuentra un maestro verificado cerca, ve el precio fijo,
 chatea dentro de la app, paga y la plata queda **retenida** hasta que dice **"¡Ya quedó!"**.
 
+## Entregables (PROJECT-IIS2026)
+
+- Presentación: [`Cachuelando-PROJECT-IIS2026.pptx`](Cachuelando-PROJECT-IIS2026.pptx) (plantilla del curso; se arma con `presentacion/llenar_plantilla.py`)
+- Video demo (2 min 15 s): [`Cachuelando-demo.mp4`](Cachuelando-demo.mp4) (se arma con `demo/armar_video.py`)
+- App publicada: https://cachuelando.onrender.com · Descarga del APK: https://cachuelando.onrender.com/descargar
+
 ## Qué hay en el repo
 
 ```
@@ -21,6 +27,8 @@ backend/            API REST  — Node.js + Express + PostgreSQL + JWT
   src/payments.js     Pasarela SIMULADA (Payphone / Kushki / DeUna)
   public/admin/       Panel Admin web: incidentes, KPIs, disputas, pagos a maestros, sanciones, verificación
   test/               Pruebas unitarias (node --test)
+demo/               Guion, grabaciones y script del video demo (voz con Piper, montaje con ffmpeg)
+presentacion/       Plantilla del curso y script que la llena con capturas reales
 app/                App móvil Flutter (Android + web) con perfil de cliente y de trabajador
   lib/api.dart        Cliente HTTP de la API
   lib/models.dart     Modelos

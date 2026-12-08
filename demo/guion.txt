@@ -1,0 +1,14 @@
+01|intro|Te presentamos Cachuelando: una app para Ecuador que conecta hogares con maestros de oficio verificados, con precio fijo, chat seguro y pago protegido.
+02|login|La app se descarga con un código QR y cada persona se registra con su cédula. Entremos como María, una clienta.
+03|buscar|María busca un gasfitero. Solo aparecen maestros verificados, con antecedentes revisados, ordenados por cercanía y con precio fijo.
+04|pedir|Elige el servicio, el día, la hora y cuenta qué pasó. El maestro solo verá el sector hasta que ella pague.
+05|aceptar|A Don Lucho le llega el aviso al instante: ve a una clienta verificada y tiene quince minutos para aceptar.
+06|pagar|María paga con DeUna escaneando un QR. El dinero queda retenido: aún no le llega al maestro.
+07|seguridad|Ahora María ve quién va a su casa, con su cédula y antecedentes verificados, y recibe un código de llegada. También puede compartir la visita o pedir ayuda.
+08|chat|Si alguien intenta pasar su número por el chat, el mensaje se bloquea con una advertencia. Luego viene la suspensión y el bloqueo.
+09|llegada|Recién ahora Don Lucho ve la dirección. Al llegar escribe el código de María; si no coincide, no es el maestro y la app lo alerta.
+10|terminar|Don Lucho marca que terminó. María toca: ¡Ya quedó!, y el pago se libera al maestro, menos la comisión de Cachuelando.
+11|nollego|Si el maestro nunca llega, a los cuarenta y cinco minutos María recupera todo su dinero con un toque, y el maestro queda un día sin recibir trabajos.
+12|pagos|Don Lucho ve lo retenido, lo que falta por transferirle y lo que ya recibió.
+13|admin|En el panel web vemos primero los incidentes de seguridad, los indicadores, las disputas, las sanciones y la verificación de maestros.
+14|cierre|Cachuelando está hecho con Flutter, Node punto js y PostgreSQL, y ya está publicado en internet. ¡Gracias!
