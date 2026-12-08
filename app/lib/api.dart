@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'location.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -132,13 +133,15 @@ class Api extends ChangeNotifier {
 
   Future<List<WorkerSummary>> workers({String? trade, String? q}) async {
     final data = await get('/api/workers', {
+      ...Here.query,
       'trade': ?trade,
       if (q != null && q.isNotEmpty) 'q': q,
     }) as List;
     return data.map((e) => WorkerSummary.fromJson(e)).toList();
   }
 
-  Future<WorkerProfile> worker(int id) async => WorkerProfile.fromJson(await get('/api/workers/$id'));
+  Future<WorkerProfile> worker(int id) async =>
+      WorkerProfile.fromJson(await get('/api/workers/$id', Here.active ? Here.query : null));
 
   Future<List<Order>> orders() async =>
       (await get('/api/orders') as List).map((e) => Order.fromJson(e)).toList();

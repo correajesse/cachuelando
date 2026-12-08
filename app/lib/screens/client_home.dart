@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../notifications.dart';
@@ -78,7 +79,14 @@ class _SearchTabState extends State<_SearchTab> {
   @override
   void initState() {
     super.initState();
-    load();
+    locateAndLoad();
+  }
+
+  /// Pide la ubicación del celular y recarga los maestros ordenados por cercanía real
+  Future<void> locateAndLoad() async {
+    setState(() => loading = true);
+    await Here.locate();
+    await load();
   }
 
   Future<void> load() async {
@@ -159,6 +167,20 @@ class _SearchTabState extends State<_SearchTab> {
             const SizedBox(height: 18),
             Text(selected == null ? 'Cerca de ti' : '${selected!.name} cerca de ti',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Brand.navy)),
+            Row(children: [
+              Icon(Here.active ? Icons.my_location : Icons.location_off_outlined,
+                  size: 16, color: Here.active ? Brand.green : Colors.black45),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(Here.status,
+                    style: TextStyle(fontSize: 12, color: Here.active ? Brand.green : Colors.black54)),
+              ),
+              if (!Here.active)
+                TextButton(
+                  onPressed: loading ? null : locateAndLoad,
+                  child: const Text('Usar mi ubicación', style: TextStyle(fontSize: 12)),
+                ),
+            ]),
             const SizedBox(height: 6),
             if (loading)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))

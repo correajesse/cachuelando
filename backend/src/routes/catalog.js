@@ -24,11 +24,20 @@ const WORKER_STATS = `
     -- el certificado de antecedentes se renueva cada ${LIMITS.backgroundMonths} meses
     AND u.background_checked_at > now() - interval '${LIMITS.backgroundMonths} months'`;
 
+/** Punto desde donde medir la distancia: GPS del celular (validado) o la dirección guardada. */
+function origin(req) {
+  const qlat = Number(req.query.lat), qlng = Number(req.query.lng);
+  if (Number.isFinite(qlat) && Number.isFinite(qlng) && Math.abs(qlat) <= 90 && Math.abs(qlng) <= 180) {
+    return { lat: qlat, lng: qlng };
+  }
+  return { lat: req.user.lat ?? 0.3517, lng: req.user.lng ?? -78.1223 };
+}
+
 // Buscar trabajadores verificados cerca del cliente
 r.get('/workers', requireAuth, async (req, res) => {
   const { trade, q } = req.query;
-  const lat = Number(req.query.lat ?? req.user.lat ?? 0.3517);
-  const lng = Number(req.query.lng ?? req.user.lng ?? -78.1223);
+  // Ubicación del celular si la app la manda; si no, la del sector de la dirección del cliente
+  const { lat, lng } = origin(req);
   const params = [];
   let sql = WORKER_STATS;
   if (trade) {
@@ -65,8 +74,8 @@ r.get('/workers/:id', requireAuth, async (req, res) => {
      JOIN users u ON u.id = r.rater_id WHERE r.ratee_id = $1 ORDER BY r.created_at DESC LIMIT 5`,
     [req.params.id])).rows;
   const { lat, lng, ...worker } = rows[0];
-  const distance_km = req.user.lat != null
-    ? Math.round(distanceKm(req.user.lat, req.user.lng, lat, lng) * 10) / 10 : null;
+  const o = origin(req);
+  const distance_km = Math.round(distanceKm(o.lat, o.lng, lat, lng) * 10) / 10;
   res.json({ ...worker, distance_km, services, reviews });
 });
 
