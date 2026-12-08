@@ -13,3 +13,5 @@ app/android/local.properties
 app/android/app/.cxx/
 *.apk
 .DS_Store
+# …salvo los de la página de descarga (/descargar)
+!backend/public/descargar/*.apk
