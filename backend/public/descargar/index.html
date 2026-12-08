@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar Cachuelando</title>
+<meta name="description" content="Descarga la app Cachuelando para Android: maestros verificados y pago seguro.">
+<link rel="icon" href="logo.png">
+<meta name="theme-color" content="#0B2160">
+<style>
+  :root { --navy:#0b2160; --blue:#3aaee2; --green:#4c8c3f; --bg:#f3f6fb; --text:#1d2433; --muted:#6b7385; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--navy); color:#fff; text-align:center; padding: 32px 16px 28px; }
+  header img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  header h1 { margin: 12px 0 4px; font-size: 28px; }
+  header p { margin: 0; opacity: .8; }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card { background: var(--card); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  a.btn { display:block; text-align:center; background: var(--green); color:#fff; text-decoration:none; font-weight:700;
+          font-size: 18px; padding: 16px; border-radius: 12px; }
+  a.btn small { display:block; font-weight:400; font-size: 13px; opacity:.9; margin-top: 2px; }
+  .alt { text-align:center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .alt a { color: var(--navy); }
+  h2 { font-size: 16px; color: var(--navy); margin: 0 0 10px; }
+  ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+  .qr { text-align:center; }
+  .qr img { width: 220px; height: 220px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .demo code { background:#eef2f8; padding: 1px 6px; border-radius: 6px; }
+  .android-only { display: none; }
+  .is-android .android-only { display: block; }
+  .is-android .desktop-only { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Logo de Cachuelando">
+  <h1>Cachuelando</h1>
+  <p>Tu oficio, tu cachuelo · maestros verificados y pago seguro</p>
+</header>
+<main>
+  <div class="card">
+    <a class="btn" href="Cachuelando.apk" download>⬇ Descargar para Android<small>Versión de prueba · 19 MB</small></a>
+    <p class="alt">¿Celular antiguo y no se instala? <a href="Cachuelando-antiguos.apk" download>Prueba esta versión</a></p>
+  </div>
+
+  <div class="card desktop-only qr">
+    <h2>Escanéalo con tu celular</h2>
+    <img src="qr.svg" alt="Código QR para descargar Cachuelando">
+    <p class="muted">Apunta la cámara de tu celular Android a este código.</p>
+  </div>
+
+  <div class="card">
+    <h2>Cómo instalarla</h2>
+    <ol>
+      <li>Toca <b>Descargar para Android</b>.</li>
+      <li>Cuando termine, toca la notificación o abre <b>Cachuelando.apk</b> en Descargas.</li>
+      <li>Si te dice que no se pueden instalar apps de esta fuente, toca <b>Ajustes</b> y activa
+        <b>Permitir de esta fuente</b> (es porque la app aún no está en Play Store).</li>
+      <li>Toca <b>Instalar</b> y luego <b>Abrir</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card demo">
+    <h2>Cuentas de prueba</h2>
+    <p>Contraseña para todas: <code>cachuelo123</code></p>
+    <p>Cliente: <code>maria@cachuelando.ec</code><br>
+       Maestro: <code>lucho@cachuelando.ec</code></p>
+    <p class="muted">Es una versión de demostración: los pagos son simulados, no se cobra nada.
+      Solo funciona en Android; en iPhone o computadora usa la <a href="/">versión web</a>.</p>
+  </div>
+  <p class="muted" style="text-align:center">Proyecto PROJECT-IIS2026 · Yachay Tech</p>
+</main>
+<script>
+  if (/android/i.test(navigator.userAgent)) document.body.classList.add('is-android');
+</script>
+</body>
+</html>

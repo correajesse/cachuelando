@@ -33,6 +33,12 @@ app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Ruta no encontrad
 // Panel admin (web) y la app Flutter compilada para web
 const here = path.dirname(new URL(import.meta.url).pathname);
 app.use('/v', shareRoutes);
+// Página de descarga del APK (a la que apunta el código QR)
+app.use('/descargar', express.static(path.join(here, '../public/descargar'), {
+  setHeaders: (res, file) => {
+    if (file.endsWith('.apk')) res.set('Content-Type', 'application/vnd.android.package-archive');
+  },
+}));
 app.use('/admin', express.static(path.join(here, '../public/admin')));
 // En Render se usa la copia de backend/public/app (Render no tiene Flutter); en la PC, la compilación de app/
 const flutterWeb = [path.join(here, '../public/app'), path.join(here, '../../app/build/web')]
