@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   computeCommission, moderateMessage, sanctionForStrike, distanceKm, validateBankAccount, maskAccount, payoutsCsv,
   transitionError, orderForViewer, checkArrivalCode, newArrivalCode, validCedula, maskCedula, validateAddress,
-  formatAddress, validateRequest, noShowAt, sanctionForNoShow, validateAd, adMatchesTrades,
+  formatAddress, validateRequest, noShowAt, sanctionForNoShow, validateAd, adMatchesTrades, insideEcuador, nearestSector,
 } from '../src/domain.js';
 
 test('comisión 10% bajo $100 (ejemplo del slide: $40 → $4 y $36)', () => {
@@ -200,5 +200,18 @@ describe('publicidad de ferreterías', () => {
     assert.equal(adMatchesTrades({ trade_slugs: ['gasfiteria'] }, ['gasfiteria']), true);
     assert.equal(adMatchesTrades({ trade_slugs: ['pintura'] }, ['gasfiteria']), false);
     assert.equal(adMatchesTrades({ trade_slugs: null }, ['carpinteria']), true);
+  });
+});
+
+describe('ubicación del maestro', () => {
+  it('acepta puntos de Ecuador y rechaza los de afuera', () => {
+    assert.equal(insideEcuador(0.35, -78.12), true);   // Ibarra
+    assert.equal(insideEcuador(-0.9, -89.6), true);    // Galápagos
+    assert.equal(insideEcuador(4.7, -74.1), false);    // Bogotá
+    assert.equal(insideEcuador(NaN, -78), false);
+  });
+  it('encuentra el sector de Ibarra más cercano', () => {
+    assert.equal(nearestSector(0.331, -78.122).name, 'Caranqui');
+    assert.equal(nearestSector(0.3517, -78.1223).name, 'Centro');
   });
 });

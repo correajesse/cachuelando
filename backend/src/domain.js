@@ -334,3 +334,19 @@ export function validateAd(input = {}, validTrades = []) {
 
 /** ¿Este anuncio le corresponde a un maestro con estos oficios? (sin oficios = para todos) */
 export const adMatchesTrades = (ad, trades) => !ad.trade_slugs?.length || ad.trade_slugs.some((t) => trades.includes(t));
+
+// ---- Ubicación del maestro ----
+
+/** ¿Las coordenadas están dentro de Ecuador continental y Galápagos (aprox.)? */
+export const insideEcuador = (lat, lng) =>
+  Number.isFinite(lat) && Number.isFinite(lng) && lat >= -5.1 && lat <= 1.7 && lng >= -92.1 && lng <= -75.1;
+
+/** Sector de Ibarra más cercano a un punto (para mostrar "Tu zona: El Olivo"). */
+export function nearestSector(lat, lng) {
+  let best = null;
+  for (const [name, [slat, slng]] of Object.entries(SECTORS)) {
+    const d = distanceKm(lat, lng, slat, slng);
+    if (!best || d < best.km) best = { name, km: Math.round(d * 10) / 10 };
+  }
+  return best;
+}

@@ -4,6 +4,7 @@ import '../api.dart';
 import '../theme.dart';
 import 'address_screen.dart';
 import 'ads_card.dart';
+import 'work_zone_card.dart';
 import 'payouts_card.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -46,6 +47,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const _SafetyTips(),
         ],
+        if (u.isWorker) ...[const SizedBox(height: 16), const WorkZoneCard()],
         if (u.isWorker) ...[const SizedBox(height: 16), const AdsCard()],
         if (u.isWorker) ...[const SizedBox(height: 16), const PayoutsCard()],
         const SizedBox(height: 20),

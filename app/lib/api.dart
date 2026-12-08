@@ -177,6 +177,12 @@ class Api extends ChangeNotifier {
   Future<void> sendBackgroundCode(String code) async =>
       _setUser(await put('/api/me/verification', {'background_code': code}));
 
+  // ---- Zona de trabajo del maestro ----
+  Future<Map<String, dynamic>?> myLocation() async => await get('/api/me/location') as Map<String, dynamic>?;
+
+  Future<Map<String, dynamic>> saveMyLocation(double lat, double lng) async =>
+      await put('/api/me/location', {'lat': lat, 'lng': lng}) as Map<String, dynamic>;
+
   // ---- Publicidad de ferreterías (maestros) ----
   Future<List<Ad>> ads() async => (await get('/api/me/ads') as List).map((e) => Ad.fromJson(e)).toList();
 

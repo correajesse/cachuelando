@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { query, trackEvent } from '../db.js';
 import { HttpError, requireAuth, requireRole, publicUser } from '../auth.js';
-import { SECTORS, validateAddress, adMatchesTrades } from '../domain.js';
+import { SECTORS, validateAddress, adMatchesTrades, insideEcuador, nearestSector } from '../domain.js';
 
 const r = Router();
 
@@ -20,6 +20,20 @@ r.put('/me/address', requireRole('cliente'), async (req, res) => {
        address_house_number = $5, address_reference = $6, lat = $7, lng = $8 WHERE id = $1 RETURNING *`,
     [req.user.id, a.sector, a.main_street, a.cross_street, a.house_number, a.reference || null, v.lat, v.lng]);
   res.json({ user: publicUser(rows[0]) });
+});
+
+// Zona de trabajo del maestro: los clientes ven la distancia desde aquí
+r.get('/me/location', requireRole('trabajador'), (req, res) => {
+  const { lat, lng } = req.user;
+  res.json(lat == null ? null : { lat, lng, near: nearestSector(lat, lng) });
+});
+
+r.put('/me/location', requireRole('trabajador'), async (req, res) => {
+  const lat = Number(req.body?.lat), lng = Number(req.body?.lng);
+  if (!insideEcuador(lat, lng)) throw new HttpError(400, 'La ubicación debe estar en Ecuador');
+  await query('UPDATE users SET lat = $2, lng = $3 WHERE id = $1', [req.user.id, lat, lng]);
+  await trackEvent('ubicacion_maestro', req.user.id);
+  res.json({ lat, lng, near: nearestSector(lat, lng) });
 });
 
 // El maestro se pone "disponible" o "no disponible" para nuevas solicitudes
