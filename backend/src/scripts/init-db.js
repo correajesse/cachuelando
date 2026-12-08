@@ -30,12 +30,15 @@ function fakeCedula() {
   return base + ((10 - (sum % 10)) % 10);
 }
 
+// La clave del admin no va en el código: se toma de ADMIN_PASSWORD (.env / .env.neon)
+const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD ?? 'cachuelo123', 10);
+
 async function user(role, name, email, lat, lng, extra = {}) {
   const { rows } = await pool.query(
     `INSERT INTO users (role, name, email, password_hash, cedula, verified, featured, lat, lng,
                         background_code, background_checked_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $6 THEN now() - interval '20 days' END) RETURNING id`,
-    [role, name, email, hash, role === 'admin' ? null : fakeCedula(), extra.verified ?? false,
+    [role, name, email, role === 'admin' ? adminHash : hash, role === 'admin' ? null : fakeCedula(), extra.verified ?? false,
       extra.featured ?? false, lat, lng, extra.background ?? null]);
   return rows[0].id;
 }
@@ -149,5 +152,5 @@ for (const [i, b] of batches.entries()) {
 console.log('Base de datos lista. Usuarios de prueba (contraseña: cachuelo123):');
 console.log('  cliente:    maria@cachuelando.ec');
 console.log('  trabajador: lucho@cachuelando.ec');
-console.log('  admin:      admin@cachuelando.ec');
+console.log('  admin:      admin@cachuelando.ec (clave: la de ADMIN_PASSWORD)');
 await pool.end();

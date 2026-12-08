@@ -78,7 +78,7 @@ Panel admin: http://localhost:3000/admin
 |------------|----------------------------|
 | Cliente    | maria@cachuelando.ec       |
 | Trabajador | lucho@cachuelando.ec (Don Lucho, gasfitero) |
-| Admin      | admin@cachuelando.ec       |
+| Admin      | admin@cachuelando.ec (clave aparte: `ADMIN_PASSWORD` en `.env`, no se sube a GitHub) |
 | Trabajador sin verificar | jhon@cachuelando.ec |
 
 ## Publicado en internet (Render + Neon)
@@ -98,7 +98,7 @@ Panel admin: http://localhost:3000/admin
 **Reiniciar los datos de prueba en Neon** (la conexión está en `backend/.env.neon`, que no se sube a GitHub):
 
 ```bash
-cd backend && DATABASE_URL="$(sed 's/^DATABASE_URL=//' .env.neon)" node src/scripts/init-db.js
+cd backend && export $(grep -v '^#' .env.neon | xargs -d '\n') && node src/scripts/init-db.js
 ```
 
 **APK para Render:**
