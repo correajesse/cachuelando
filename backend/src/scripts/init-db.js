@@ -130,6 +130,19 @@ for (const [email, [bank, type, holder]] of Object.entries(BANK_DEMO)) {
     [email, bank, type, holder]);
 }
 
+// Publicidad de ferreterías (nombres inventados para la demostración)
+const ADS = [
+  ['Ferretería La Llave', '15% en tubería y accesorios PVC', 'Para gasfiteros de Cachuelando. Válido en el local de la Av. Mariano Acosta.', 'LLAVE15', ['gasfiteria'], 4000],
+  ['Materiales Imbabura', 'Cable y breakers con precio de maestro', 'Muestra tu perfil verificado y paga precio de distribuidor.', 'IMBA-ELEC', ['electricidad'], 3500],
+  ['Pinturas El Arcoíris', '2x1 en rodillos y brochas', 'Al comprar pintura de caucho para tus cachuelos.', 'ARCO2X1', ['pintura'], 3000],
+  ['Ferretería Don Pepe', '10% en todo para maestros verificados', 'Herramientas, cerraduras y madera.', 'MAESTRO10', null, 5000],
+];
+for (const [adv, title, body, coupon, trades, cents] of ADS) {
+  await pool.query(
+    'INSERT INTO ads (advertiser, title, body, coupon, trade_slugs, monthly_cents) VALUES ($1,$2,$3,$4,$5,$6)',
+    [adv, title, body, coupon, trades, cents]);
+}
+
 // Transferencias semanales ya hechas: todo lo liberado hace más de 7 días
 const adminId = (await pool.query(`SELECT id FROM users WHERE role = 'admin'`)).rows[0].id;
 const batches = (await pool.query(

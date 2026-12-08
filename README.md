@@ -205,6 +205,14 @@ El formato del CSV es genérico: cada banco pide su propio formato para pagos ma
 Comisión: 10% en trabajos menores a $100 y 5% desde $100 (ej. $40 → comisión $4, maestro recibe $36).
 Los montos se guardan en centavos (enteros) para evitar errores de redondeo.
 
+## Publicidad de ferreterías
+
+Las ferreterías pagan una tarifa mensual para mostrar ofertas a los maestros. El maestro las ve en su perfil
+(*Ofertas para tu oficio*), solo las de sus oficios o las generales, y al tocar una ve el cupón para mostrar en caja.
+El admin crea, pausa y activa anuncios en el panel, ve cuántas veces se vieron y se tocaron, y el indicador
+"Publicidad de ferreterías" suma lo que dejan al mes. Tablas: `ads` y `ad_events`. En los datos de prueba las
+ferreterías son inventadas.
+
 ## Pipeline de datos y KPIs (slide 8)
 
 Cada acción guarda un evento en la tabla `events` (búsqueda, pedido, aceptación, pago, mensaje, evasión,

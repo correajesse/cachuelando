@@ -1,7 +1,7 @@
 -- Esquema de base de datos de Cachuelando (PostgreSQL)
 -- Montos en centavos (INTEGER) para evitar errores de redondeo.
 
-DROP TABLE IF EXISTS notifications, incidents, events, disputes, ratings, sanctions, messages, payment_intents, payments, orders, payouts, services, trades, users CASCADE;
+DROP TABLE IF EXISTS ad_events, ads, notifications, incidents, events, disputes, ratings, sanctions, messages, payment_intents, payments, orders, payouts, services, trades, users CASCADE;
 
 CREATE TABLE users (
   id              SERIAL PRIMARY KEY,
@@ -213,3 +213,26 @@ CREATE TABLE notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX ON notifications (user_id, id);
+
+-- Publicidad de ferreterías: anuncios que ven los maestros en su perfil, según sus oficios
+CREATE TABLE ads (
+  id            SERIAL PRIMARY KEY,
+  advertiser    TEXT NOT NULL,                    -- nombre de la ferretería
+  title         TEXT NOT NULL,                    -- la oferta
+  body          TEXT NOT NULL,
+  coupon        TEXT,                             -- código que el maestro muestra en caja
+  trade_slugs   TEXT[],                           -- oficios a los que va dirigido (NULL = todos)
+  monthly_cents INTEGER NOT NULL DEFAULT 0 CHECK (monthly_cents >= 0),  -- lo que paga la ferretería al mes
+  active        BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Cada vez que un maestro ve o toca un anuncio (para el reporte a la ferretería)
+CREATE TABLE ad_events (
+  id         BIGSERIAL PRIMARY KEY,
+  ad_id      INTEGER NOT NULL REFERENCES ads(id) ON DELETE CASCADE,
+  user_id    INTEGER REFERENCES users(id),
+  kind       TEXT NOT NULL CHECK (kind IN ('vista', 'clic')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ON ad_events (ad_id, kind);

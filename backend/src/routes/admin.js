@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { query, tx, trackEvent } from '../db.js';
 import { HttpError, requireAuth, requireRole } from '../auth.js';
-import { maskAccount, payoutsCsv, LIMITS } from '../domain.js';
+import { maskAccount, payoutsCsv, LIMITS, validateAd } from '../domain.js';
 import { notify } from '../notify.js';
 
 const r = Router();
@@ -21,6 +21,9 @@ r.get('/kpis', async (_req, res) => {
                   / NULLIF(COUNT(*), 0), 1)::float AS unanswered_pct
      FROM orders WHERE created_at > now() - interval '8 weeks'`);
   const incidents = await one(`SELECT COUNT(*) FILTER (WHERE status = 'abierto')::int AS open FROM incidents`);
+  const ads = await one(
+    `SELECT COALESCE(SUM(monthly_cents) FILTER (WHERE active), 0)::int AS monthly_cents,
+            COUNT(*) FILTER (WHERE active)::int AS active FROM ads`);
   const noShows = await one(
     `SELECT COUNT(*)::int AS n, COUNT(DISTINCT worker_id)::int AS workers FROM orders
      WHERE no_show AND scheduled_for > now() - interval '30 days'`);
@@ -44,7 +47,7 @@ r.get('/kpis', async (_req, res) => {
      JOIN orders o ON o.worker_id = u.id AND o.status = 'completado'
      LEFT JOIN ratings r ON r.order_id = o.id AND r.ratee_id = u.id
      WHERE u.role = 'trabajador' GROUP BY u.id ORDER BY rating DESC NULLS LAST, jobs DESC LIMIT 10`)).rows;
-  res.json({ weekly, response, evasion, revenue, held, toPay, rating, ranking, incidents, noShows });
+  res.json({ weekly, response, evasion, revenue, held, toPay, rating, ranking, incidents, noShows, ads });
 });
 
 r.get('/users', async (_req, res) => {
@@ -90,6 +93,33 @@ r.post('/users/:id/block', async (req, res) => {
 });
 
 // ---- Incidentes de seguridad (botón de ayuda, código de llegada equivocado) ----
+// ---- Publicidad de ferreterías ----
+r.get('/ads', async (_req, res) => {
+  res.json((await query(
+    `SELECT a.*,
+            (SELECT COUNT(*)::int FROM ad_events e WHERE e.ad_id = a.id AND e.kind = 'vista') AS views,
+            (SELECT COUNT(*)::int FROM ad_events e WHERE e.ad_id = a.id AND e.kind = 'clic') AS clicks
+     FROM ads a ORDER BY a.active DESC, a.id DESC`)).rows);
+});
+
+r.post('/ads', async (req, res) => {
+  const trades = (await query('SELECT slug FROM trades')).rows.map((t) => t.slug);
+  const v = validateAd(req.body ?? {}, trades);
+  if (!v.ok) throw new HttpError(400, v.errors[0], { errors: v.errors });
+  const a = v.ad;
+  const { rows } = await query(
+    `INSERT INTO ads (advertiser, title, body, coupon, trade_slugs, monthly_cents) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+    [a.advertiser, a.title, a.body, a.coupon, a.trade_slugs, a.monthly_cents]);
+  await trackEvent('anuncio_creado', req.user.id, { ad_id: rows[0].id });
+  res.status(201).json(rows[0]);
+});
+
+r.post('/ads/:id/active', async (req, res) => {
+  const { rowCount } = await query('UPDATE ads SET active = $2 WHERE id = $1', [req.params.id, !!req.body?.active]);
+  if (!rowCount) throw new HttpError(404, 'Anuncio no encontrado');
+  res.json({ ok: true });
+});
+
 r.get('/incidents', async (_req, res) => {
   res.json((await query(
     `SELECT i.*, o.title, o.status AS order_status, o.address_sector, o.address_detail,

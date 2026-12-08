@@ -31,6 +31,7 @@
   #login button { width:100%; padding:11px; } .err { color:var(--red); font-size:14px; min-height:20px; }
   .msg { font-family: ui-monospace, monospace; font-size:12px; background:#fde3e3; padding:2px 6px; border-radius:6px; }
   .scroll { overflow-x:auto; }
+  #adForm input, #adForm select { padding:7px 9px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
 </style>
 </head>
 <body>
@@ -80,6 +81,22 @@
   <h2>Transferencias realizadas</h2>
   <div class="card scroll"><table id="payoutsDone"></table></div>
 
+  <h2>Publicidad de ferreterías</h2>
+  <div class="card scroll">
+    <p class="sub" style="margin:0 0 10px;color:var(--muted);font-size:13px">
+      Los maestros ven estas ofertas en su perfil, según sus oficios. Cada ferretería paga una tarifa mensual.</p>
+    <table id="ads"></table>
+    <form id="adForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:14px">
+      <input name="advertiser" placeholder="Ferretería" required>
+      <input name="title" placeholder="Oferta (ej. 15% en PVC)" required>
+      <input name="body" placeholder="Detalle (opcional)">
+      <input name="coupon" placeholder="Cupón (ej. LLAVE15)">
+      <select name="trade_slugs"><option value="">Todos los oficios</option></select>
+      <input name="monthly" type="number" min="0" step="0.01" placeholder="Tarifa mensual $">
+      <button class="green" type="submit">Publicar anuncio</button>
+    </form>
+  </div>
+
   <h2>Sanciones (chat anti-evasión y maestros que no llegaron)</h2>
   <div class="card scroll"><table id="sanctions"></table></div>
 
@@ -120,9 +137,20 @@ $('loginBtn').onclick = async () => {
 };
 
 async function load() {
-  const [k, disputes, sanctions, users, pending, done, incidents] = await Promise.all([
+  const [k, disputes, sanctions, users, pending, done, incidents, ads, trades] = await Promise.all([
     api('/admin/kpis'), api('/admin/disputes'), api('/admin/sanctions'), api('/admin/users'),
-    api('/admin/payouts/pending'), api('/admin/payouts'), api('/admin/incidents')]);
+    api('/admin/payouts/pending'), api('/admin/payouts'), api('/admin/incidents'), api('/admin/ads'), api('/trades')]);
+
+  const tradeName = Object.fromEntries(trades.map((t) => [t.slug, t.name]));
+  const sel = document.querySelector('#adForm select');
+  if (sel.options.length === 1) sel.insertAdjacentHTML('beforeend', trades.map((t) => `<option value="${t.slug}">${esc(t.name)}</option>`).join(''));
+  $('ads').innerHTML = '<tr><th>Ferretería</th><th>Oferta</th><th>Oficios</th><th>Tarifa</th><th>Vistas</th><th>Toques</th><th>Estado</th><th></th></tr>' +
+    (ads.map((a) => `<tr><td>${esc(a.advertiser)}</td><td>${esc(a.title)}${a.coupon ? `<br><small>cupón <code>${esc(a.coupon)}</code></small>` : ''}</td>
+      <td>${a.trade_slugs ? a.trade_slugs.map((t) => esc(tradeName[t] ?? t)).join(', ') : 'Todos'}</td>
+      <td>${money(a.monthly_cents)}/mes</td><td>${a.views}</td><td>${a.clicks}${a.views ? ` <small>(${Math.round(100 * a.clicks / a.views)}%)</small>` : ''}</td>
+      <td>${a.active ? '<span class="pill ok">activo</span>' : '<span class="pill warn">pausado</span>'}</td>
+      <td><button class="ghost" data-ad="${a.id}" data-on="${a.active ? '' : '1'}">${a.active ? 'Pausar' : 'Activar'}</button></td></tr>`).join('')
+      || '<tr><td colspan="8">Aún no hay anuncios</td></tr>');
 
   const kindLabel = { ayuda: 'Botón de ayuda', codigo: 'Código de llegada equivocado 5 veces' };
   $('incidentsBox').hidden = !incidents.length;
@@ -146,6 +174,7 @@ async function load() {
     ['Ingresos por comisión', money(k.revenue.total_cents), `sobre ${money(k.revenue.gmv_cents)} transaccionados`],
     ['Calificación promedio', (k.rating.avg ?? '—') + ' ★', `Plata retenida: ${money(k.held.cents)} (${k.held.n})`],
     ['Por transferir a maestros', money(k.toPay.cents), `${k.toPay.workers} maestro(s) esperando su pago`],
+    ['Publicidad de ferreterías', money(k.ads.monthly_cents) + '/mes', `${k.ads.active} anuncio(s) activo(s)`],
   ].map(([l, v, s]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="sub">${s}</div></div>`).join('');
 
   const max = Math.max(1, ...k.weekly.map((w) => w.completed));
@@ -233,7 +262,8 @@ document.addEventListener('click', async (e) => {
       a.download = (res.headers.get('content-disposition') ?? '').match(/filename="?([^"]+)"?/)?.[1] ?? 'pagos.csv';
       a.click(); URL.revokeObjectURL(a.href);
       return;
-    } else if (b.dataset.handle) await post(`/admin/incidents/${b.dataset.handle}/handle`);
+    } else if (b.dataset.ad) await post(`/admin/ads/${b.dataset.ad}/active`, { active: !!b.dataset.on });
+    else if (b.dataset.handle) await post(`/admin/incidents/${b.dataset.handle}/handle`);
     else if (b.dataset.block) {
       if (!confirm(`¿Bloquear a ${b.dataset.name}? No podrá entrar a la app.`)) return;
       await post(`/admin/users/${b.dataset.block}/block`);
@@ -243,6 +273,20 @@ document.addEventListener('click', async (e) => {
     }
     else if (b.dataset.pardon) await post(`/admin/users/${b.dataset.pardon}/pardon`);
     else return;
+    load();
+  } catch (err) { alert(err.message); }
+});
+
+$('adForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await post('/admin/ads', {
+      advertiser: f.get('advertiser'), title: f.get('title'), body: f.get('body'), coupon: f.get('coupon'),
+      trade_slugs: f.get('trade_slugs') ? [f.get('trade_slugs')] : null,
+      monthly_cents: Math.round(Number(f.get('monthly') || 0) * 100),
+    });
+    e.target.reset();
     load();
   } catch (err) { alert(err.message); }
 });

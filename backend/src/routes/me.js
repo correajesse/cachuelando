@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { query, trackEvent } from '../db.js';
 import { HttpError, requireAuth, requireRole, publicUser } from '../auth.js';
-import { SECTORS, validateAddress } from '../domain.js';
+import { SECTORS, validateAddress, adMatchesTrades } from '../domain.js';
 
 const r = Router();
 
@@ -36,6 +36,30 @@ r.put('/me/verification', requireRole('trabajador'), async (req, res) => {
   const { rows } = await query('UPDATE users SET background_code = $2 WHERE id = $1 RETURNING *', [req.user.id, code]);
   await trackEvent('antecedentes_enviados', req.user.id);
   res.json({ user: publicUser(rows[0]) });
+});
+
+// Ofertas de ferreterías para los oficios del maestro (se cuenta cada vista)
+r.get('/me/ads', requireRole('trabajador'), async (req, res) => {
+  const trades = (await query(
+    `SELECT DISTINCT t.slug FROM services s JOIN trades t ON t.id = s.trade_id WHERE s.worker_id = $1 AND s.active`,
+    [req.user.id])).rows.map((r) => r.slug);
+  const ads = (await query(
+    `SELECT id, advertiser, title, body, coupon, trade_slugs FROM ads WHERE active ORDER BY id`)).rows
+    .filter((a) => adMatchesTrades(a, trades)).slice(0, 3);
+  if (ads.length) {
+    await query(`INSERT INTO ad_events (ad_id, user_id, kind) SELECT unnest($1::int[]), $2, 'vista'`,
+      [ads.map((a) => a.id), req.user.id]);
+  }
+  res.json(ads.map(({ trade_slugs: _t, ...a }) => a));
+});
+
+// El maestro tocó la oferta para ver el cupón
+r.post('/me/ads/:id/click', requireRole('trabajador'), async (req, res) => {
+  const { rowCount } = await query(
+    `INSERT INTO ad_events (ad_id, user_id, kind) SELECT id, $2, 'clic' FROM ads WHERE id = $1 AND active`,
+    [req.params.id, req.user.id]);
+  if (!rowCount) throw new HttpError(404, 'Oferta no encontrada');
+  res.json({ ok: true });
 });
 
 // Avisos: la app pide los nuevos (after = último id que ya tiene)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   computeCommission, moderateMessage, sanctionForStrike, distanceKm, validateBankAccount, maskAccount, payoutsCsv,
   transitionError, orderForViewer, checkArrivalCode, newArrivalCode, validCedula, maskCedula, validateAddress,
-  formatAddress, validateRequest, noShowAt, sanctionForNoShow,
+  formatAddress, validateRequest, noShowAt, sanctionForNoShow, validateAd, adMatchesTrades,
 } from '../src/domain.js';
 
 test('comisión 10% bajo $100 (ejemplo del slide: $40 → $4 y $36)', () => {
@@ -181,5 +181,24 @@ describe('el maestro no llegó', () => {
     assert.deepEqual([sanctionForNoShow(1).action, sanctionForNoShow(1).days], ['pausa', 1]);
     assert.deepEqual([sanctionForNoShow(2).action, sanctionForNoShow(2).days], ['pausa', 7]);
     assert.equal(sanctionForNoShow(3).action, 'bloqueo');
+  });
+});
+
+describe('publicidad de ferreterías', () => {
+  const trades = ['gasfiteria', 'electricidad'];
+  it('valida el anuncio y normaliza el cupón', () => {
+    const r = validateAd({ advertiser: 'Ferretería La Llave', title: '15% en PVC', body: 'Válido en el local',
+      coupon: 'llave15', trade_slugs: ['gasfiteria'], monthly_cents: 4000 }, trades);
+    assert.equal(r.ok, true);
+    assert.equal(r.ad.coupon, 'LLAVE15');
+  });
+  it('rechaza oficios que no existen y precios negativos', () => {
+    assert.equal(validateAd({ advertiser: 'X Y', title: 'Oferta', trade_slugs: ['astronauta'] }, trades).ok, false);
+    assert.equal(validateAd({ advertiser: 'X Y', title: 'Oferta', monthly_cents: -1 }, trades).ok, false);
+  });
+  it('muestra a cada maestro solo las ofertas de su oficio (o las generales)', () => {
+    assert.equal(adMatchesTrades({ trade_slugs: ['gasfiteria'] }, ['gasfiteria']), true);
+    assert.equal(adMatchesTrades({ trade_slugs: ['pintura'] }, ['gasfiteria']), false);
+    assert.equal(adMatchesTrades({ trade_slugs: null }, ['carpinteria']), true);
   });
 });

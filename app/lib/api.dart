@@ -174,6 +174,11 @@ class Api extends ChangeNotifier {
   Future<void> sendBackgroundCode(String code) async =>
       _setUser(await put('/api/me/verification', {'background_code': code}));
 
+  // ---- Publicidad de ferreterías (maestros) ----
+  Future<List<Ad>> ads() async => (await get('/api/me/ads') as List).map((e) => Ad.fromJson(e)).toList();
+
+  Future<void> adClicked(int id) => post('/api/me/ads/$id/click');
+
   // ---- Avisos ----
   Future<(int, List<AppNotification>)> notifications({int after = 0}) async {
     final data = await get('/api/me/notifications', {'after': '$after'});

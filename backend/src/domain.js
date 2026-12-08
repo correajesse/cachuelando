@@ -308,3 +308,29 @@ export function payoutsCsv(rows) {
   ].map(q).join(','));
   return [header.join(','), ...lines].join('\n') + '\n';
 }
+
+// ---- Publicidad de ferreterías ----
+
+/** Valida un anuncio que crea el admin. Devuelve { ok, ad } o { ok: false, errors }. */
+export function validateAd(input = {}, validTrades = []) {
+  const clean = (v) => String(v ?? '').trim().replace(/\s+/g, ' ');
+  const ad = {
+    advertiser: clean(input.advertiser),
+    title: clean(input.title),
+    body: clean(input.body),
+    coupon: clean(input.coupon).toUpperCase() || null,
+    trade_slugs: Array.isArray(input.trade_slugs) && input.trade_slugs.length ? [...new Set(input.trade_slugs)] : null,
+    monthly_cents: Number(input.monthly_cents ?? 0),
+  };
+  const errors = [];
+  if (ad.advertiser.length < 2) errors.push('Escribe el nombre de la ferretería');
+  if (ad.title.length < 3 || ad.title.length > 80) errors.push('La oferta debe tener entre 3 y 80 caracteres');
+  if (ad.body.length > 200) errors.push('La descripción es muy larga (máx. 200)');
+  if (ad.coupon && !/^[A-Z0-9-]{3,20}$/.test(ad.coupon)) errors.push('El cupón solo lleva letras, números o guiones');
+  if (ad.trade_slugs?.some((t) => !validTrades.includes(t))) errors.push('Hay un oficio que no existe');
+  if (!Number.isInteger(ad.monthly_cents) || ad.monthly_cents < 0) errors.push('El precio mensual no es válido');
+  return errors.length ? { ok: false, errors } : { ok: true, ad };
+}
+
+/** ¿Este anuncio le corresponde a un maestro con estos oficios? (sin oficios = para todos) */
+export const adMatchesTrades = (ad, trades) => !ad.trade_slugs?.length || ad.trade_slugs.some((t) => trades.includes(t));

@@ -332,3 +332,16 @@ class WorkerPayouts {
   final int heldCents, pendingCents, paidCents;
   final List<PayoutItem> payouts;
 }
+
+/// Oferta de una ferretería para el maestro (publicidad)
+class Ad {
+  Ad.fromJson(Map<String, dynamic> j)
+      : id = j['id'],
+        advertiser = j['advertiser'],
+        title = j['title'],
+        body = j['body'] ?? '',
+        coupon = j['coupon'];
+  final int id;
+  final String advertiser, title, body;
+  final String? coupon;
+}
