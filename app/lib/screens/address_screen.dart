@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 
@@ -8,7 +9,10 @@ import '../theme.dart';
 /// la dirección exacta se le muestra durante la visita y se vuelve a ocultar al terminar.
 /// Devuelve `true` si se guardó.
 class AddressScreen extends StatefulWidget {
-  const AddressScreen({super.key});
+  const AddressScreen({super.key, this.useLocation = false});
+
+  /// Abrir y llenar de una vez el sector con la ubicación del celular
+  final bool useLocation;
   @override
   State<AddressScreen> createState() => _AddressScreenState();
 }
@@ -21,6 +25,8 @@ class _AddressScreenState extends State<AddressScreen> {
   late final number = TextEditingController(text: _a?.houseNumber);
   late final reference = TextEditingController(text: _a?.reference);
   bool saving = false;
+  bool locating = false;
+  double? gpsLat, gpsLng; // punto exacto del celular, si el cliente lo usó
 
   Address? get _a => Api.instance.user?.address;
 
@@ -30,9 +36,36 @@ class _AddressScreenState extends State<AddressScreen> {
     sector = _a?.sector;
     Api.instance.sectors().then((s) {
       if (mounted) setState(() => sectors = s);
+      if (widget.useLocation) useMyLocation();
     }).catchError((e) {
       if (mounted) showError(context, e);
     });
+  }
+
+  /// Lee el GPS y pone el sector más cercano; la calle y el número los escribe el cliente
+  Future<void> useMyLocation() async {
+    setState(() => locating = true);
+    if (await Here.locate()) {
+      try {
+        final (name, km) = await Api.instance.nearSector(Here.lat!, Here.lng!);
+        if (!mounted) return;
+        if (km > 3) {
+          showError(context, 'Estás a ${km.toStringAsFixed(1)} km de Ibarra: por ahora el piloto solo funciona allí');
+        } else {
+          setState(() {
+            sector = name;
+            gpsLat = Here.lat;
+            gpsLng = Here.lng;
+          });
+          showOk(context, 'Sector: $name. Revisa la calle y el número.');
+        }
+      } catch (e) {
+        if (mounted) showError(context, e);
+      }
+    } else if (mounted) {
+      showError(context, Here.status);
+    }
+    if (mounted) setState(() => locating = false);
   }
 
   Future<void> save() async {
@@ -44,7 +77,7 @@ class _AddressScreenState extends State<AddressScreen> {
         crossStreet: cross.text,
         houseNumber: number.text,
         reference: reference.text,
-      ));
+      ), lat: gpsLat, lng: gpsLng);
       if (!mounted) return;
       showOk(context, 'Dirección guardada');
       Navigator.pop(context, true);
@@ -71,8 +104,17 @@ class _AddressScreenState extends State<AddressScreen> {
             ),
           ]),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: locating ? null : useMyLocation,
+          icon: locating
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.my_location),
+          label: Text(gpsLat != null ? 'Ubicación tomada del celular ✓' : 'Usar mi ubicación'),
+        ),
+        const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          key: ValueKey('$sector-${sectors.length}'),
           initialValue: sectors.contains(sector) ? sector : null,
           decoration: const InputDecoration(labelText: 'Sector (Ibarra)'),
           items: [for (final s in sectors) DropdownMenuItem(value: s, child: Text(s))],

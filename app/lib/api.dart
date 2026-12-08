@@ -169,7 +169,15 @@ class Api extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveAddress(Address a) async => _setUser(await put('/api/me/address', a.toJson()));
+  /// Guarda la dirección; si viene la ubicación del GPS, el servidor guarda ese punto exacto.
+  Future<void> saveAddress(Address a, {double? lat, double? lng}) async =>
+      _setUser(await put('/api/me/address', {...a.toJson(), 'lat': ?lat, 'lng': ?lng}));
+
+  /// Sector de Ibarra más cercano a un punto: (nombre, km)
+  Future<(String, double)> nearSector(double lat, double lng) async {
+    final d = await get('/api/sectors/near', {'lat': '$lat', 'lng': '$lng'});
+    return (d['name'] as String, (d['km'] as num).toDouble());
+  }
 
   Future<void> setAvailable(bool available) async =>
       _setUser(await put('/api/me/availability', {'available': available}));

@@ -8,7 +8,21 @@ const r = Router();
 
 r.get('/sectors', (_req, res) => res.json(Object.keys(SECTORS)));
 
+// Sector de Ibarra más cercano a la ubicación del celular (para actualizar la dirección)
+r.get('/sectors/near', (req, res) => {
+  const lat = Number(req.query.lat), lng = Number(req.query.lng);
+  if (!insideEcuador(lat, lng)) throw new HttpError(400, 'Ubicación inválida');
+  res.json(nearestSector(lat, lng));
+});
+
 r.use('/me', requireAuth);
+
+/** Punto exacto del GPS si viene y cae en el sector elegido; si no, el centro del sector. */
+function point(body, v) {
+  const lat = Number(body?.lat), lng = Number(body?.lng);
+  if (insideEcuador(lat, lng) && nearestSector(lat, lng).name === v.address.sector) return [lat, lng];
+  return [v.lat, v.lng];
+}
 
 // Dirección del cliente (solo la ve el maestro cuando el trabajo está pagado y activo)
 r.put('/me/address', requireRole('cliente'), async (req, res) => {
@@ -18,7 +32,7 @@ r.put('/me/address', requireRole('cliente'), async (req, res) => {
   const { rows } = await query(
     `UPDATE users SET address_sector = $2, address_main_street = $3, address_cross_street = $4,
        address_house_number = $5, address_reference = $6, lat = $7, lng = $8 WHERE id = $1 RETURNING *`,
-    [req.user.id, a.sector, a.main_street, a.cross_street, a.house_number, a.reference || null, v.lat, v.lng]);
+    [req.user.id, a.sector, a.main_street, a.cross_street, a.house_number, a.reference || null, ...point(req.body, v)]);
   res.json({ user: publicUser(rows[0]) });
 });
 

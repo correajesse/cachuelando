@@ -5,6 +5,7 @@ import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../notifications.dart';
+import 'address_screen.dart';
 import 'chats_screen.dart';
 import 'notifications_screen.dart';
 import 'orders_screen.dart';
@@ -85,8 +86,19 @@ class _SearchTabState extends State<_SearchTab> {
   /// Pide la ubicación del celular y recarga los maestros ordenados por cercanía real
   Future<void> locateAndLoad() async {
     setState(() => loading = true);
-    await Here.locate();
+    if (await Here.locate()) checkAddress();
     await load();
+  }
+
+  /// Si el GPS dice que el cliente está en otro sector que el de su dirección, se lo avisamos
+  String? gpsSector;
+  Future<void> checkAddress() async {
+    final a = Api.instance.user?.address;
+    if (a == null) return;
+    try {
+      final (name, km) = await Api.instance.nearSector(Here.lat!, Here.lng!);
+      if (mounted) setState(() => gpsSector = (km <= 3 && name != a.sector) ? name : null);
+    } catch (_) {}
   }
 
   Future<void> load() async {
@@ -165,6 +177,25 @@ class _SearchTabState extends State<_SearchTab> {
               ]),
             ),
             const SizedBox(height: 18),
+            if (gpsSector != null && Api.instance.user?.address?.sector != gpsSector)
+              Card(
+                elevation: 0,
+                color: Colors.amber.shade50,
+                child: ListTile(
+                  leading: const Icon(Icons.my_location, color: Brand.navy),
+                  title: Text('Estás en $gpsSector'),
+                  subtitle: Text('Tu dirección dice ${Api.instance.user!.address!.sector}. ¿La actualizamos?'),
+                  trailing: TextButton(
+                    onPressed: () async {
+                      await Navigator.push(context,
+                          MaterialPageRoute(builder: (_) => const AddressScreen(useLocation: true)));
+                      if (mounted) setState(() {});
+                      load();
+                    },
+                    child: const Text('Actualizar'),
+                  ),
+                ),
+              ),
             Text(selected == null ? 'Cerca de ti' : '${selected!.name} cerca de ti',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Brand.navy)),
             Row(children: [
