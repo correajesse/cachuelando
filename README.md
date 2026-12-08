@@ -81,6 +81,29 @@ Panel admin: http://localhost:3000/admin
 | Admin      | admin@cachuelando.ec       |
 | Trabajador sin verificar | jhon@cachuelando.ec |
 
+## Publicado en internet (Render + Neon)
+
+- App web y API: **https://cachuelando.onrender.com** · Panel admin: **https://cachuelando.onrender.com/admin**
+- Base de datos: PostgreSQL en **Neon** (plan gratis, AWS us-east-2). Servidor en **Render** (plan gratis, Ohio), configurado con `render.yaml`.
+- El APK apunta a esa dirección: funciona con cualquier WiFi o con datos móviles, sin la PC.
+- El plan gratis de Render **se duerme** tras ~15 min sin uso: la primera petición tarda ~50 s. Ábrelo un rato antes de presentar.
+  Mientras duerme no corren las tareas automáticas (vencimientos, liberar a las 48 h, reembolsos); se ponen al día al despertar.
+
+**Actualizar lo publicado:** cada `git push` a `main` vuelve a desplegar en Render. Si cambiaste la app, primero `./publicar-web.sh`
+(copia la versión web a `backend/public/app`, porque Render no tiene Flutter).
+
+**Reiniciar los datos de prueba en Neon** (la conexión está en `backend/.env.neon`, que no se sube a GitHub):
+
+```bash
+cd backend && DATABASE_URL="$(sed 's/^DATABASE_URL=//' .env.neon)" node src/scripts/init-db.js
+```
+
+**APK para Render:**
+
+```bash
+cd app && flutter build apk --release --dart-define=API_URL=https://cachuelando.onrender.com
+```
+
 ## Flujo del pedido
 
 ```
